@@ -2,12 +2,13 @@ import {SITES,CITIES,COUNTIES,SYS,SYS_CAT,MATC,MATS,ALARMS,EMG,EMG_T,EMG_LOC,WAT
 import {state,set,onChange,scopeSites,scopeAlarms,scopeHz,scopeName,scopeK,topicOk} from './state.js';
 export const $=s=>document.querySelector(s);
 export let SCALE=1;const stage=$('#stage');
-export function fit(){SCALE=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${SCALE})`;
-  stage.style.left=(innerWidth-1920*SCALE)/2+'px';stage.style.top=(innerHeight-1080*SCALE)/2+'px'}
+export let SW=1920,SH=1080;
+export function fit(){SCALE=Math.min(innerWidth/1920,innerHeight/1080);SW=innerWidth/SCALE;SH=innerHeight/SCALE;
+  stage.style.width=SW+'px';stage.style.height=SH+'px';stage.style.transform=`scale(${SCALE})`;stage.style.left='0px';stage.style.top='0px'}
 const tip=$('#tip');
 export function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const b=stage.getBoundingClientRect();
   let x=(e.clientX-b.left)/SCALE+14,y=(e.clientY-b.top)/SCALE+14;const w=tip.offsetWidth,h=tip.offsetHeight;
-  if(x+w>1910)x-=w+28;if(y+h>1070)y-=h+28;tip.style.left=x+'px';tip.style.top=y+'px'}
+  if(x+w>SW-10)x-=w+28;if(y+h>SH-10)y-=h+28;tip.style.left=x+'px';tip.style.top=y+'px'}
 export const hideTip=()=>tip.style.display='none';
 let tt;export function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)}
 const ICO={g:'<span class="dot g"></span>',y:'<span class="dot y"></span>',r:'<span class="dot r"></span>',b:'<span class="dot b"></span>'};
@@ -35,11 +36,11 @@ function renderPerson(){const S=scopeSites();
   const units=S.filter(s=>s.work.qual||s.work.guard).sort((a,b)=>(b.work.qual+b.work.guard)-(a.work.qual+a.work.guard));
   $('#personBody').innerHTML=`<div class="lights">
     <div class="light"><div class="lbl">${ICO.b}当前作业人数</div><div class="n num">${w}<small>人</small></div><div class="st">${S.filter(s=>s.work.workers).length} 个作业面</div></div>
-    <div class="light"><div class="lbl">${h?ICO.y:ICO.g}高风险作业</div><div class="n num" style="color:${h?'#fcc451':'inherit'}">${h}<small>项</small></div><div class="st">动火·高处·有限空间</div></div>
+    <div class="light"><div class="lbl">${h?ICO.y:ICO.g}高风险作业</div><div class="n num" style="color:${h?'#fcc451':'inherit'}">${h}<small>项</small></div><div class="st">动火 · 高处等</div></div>
     <div class="light"><div class="lbl">${q?ICO.r:ICO.g}资质异常</div><div class="n num" style="color:${q?'#ff8080':'#5fd676'}">${q}<small>人</small></div><div class="st">${q?'需立即核查':'全部合规'}</div></div>
     <div class="light"><div class="lbl">${g?ICO.r:ICO.g}监护缺失</div><div class="n num" style="color:${g?'#ff8080':'#5fd676'}">${g}<small>处</small></div><div class="st">${g?'需立即补位':'监护到位'}</div></div></div>
-    <div class="unit-hd"><span class="lbl">异常单位</span><span class="mini">点击查看作业人员与资质档案 · 人员分布见地图「人员定位」</span></div>
-    <div class="units">${units.slice(0,3).map(s=>`<div class="unit clickable" data-unit="${s.id}"><span class="nm">${s.name}</span>
+    <div class="unit-hd"><span class="lbl">异常单位</span><span class="mini">点击查看人员与资质档案</span></div>
+    <div class="units">${units.slice(0,2).map(s=>`<div class="unit clickable" data-unit="${s.id}"><span class="nm">${s.name}</span>
       ${s.work.qual?`<span class="tag lv1">资质异常 ${s.work.qual}</span>`:'<span></span>'}${s.work.guard?`<span class="tag lv2">监护缺失 ${s.work.guard}</span>`:'<span></span>'}<span class="chev">›</span></div>`).join('')||'<div class="mini" style="padding:8px">当前范围无资质异常或监护缺失</div>'}</div>`;
 }
 /* 人员下钻抽屉（两层：单位 → 人员档案） */
@@ -59,8 +60,8 @@ function renderProp(){const S=scopeSites();
     <div class="s"><div class="n num">${sum(S,s=>s.prop.sub)}</div><div class="lbl">变电站/换流站</div></div>
     <div class="s"><div class="n num">${sum(S,s=>s.prop.trans)}</div><div class="lbl">变压器</div></div>
     <div class="s"><div class="n num">${sum(S,s=>s.prop.ess)}</div><div class="lbl">储能电站</div></div>
-    <div class="s"><div class="n num">${fmt(sum(S,s=>s.prop.key))}</div><div class="lbl">重点设备 <span style="color:#f7a57d">异常 ${sum(S,s=>s.prop.abn)}</span></div></div></div>
-    <div class="mini" style="margin-top:8px">风险位置 TOP3（地图同步高亮）</div>
+    <div class="s"><div class="n num">${fmt(sum(S,s=>s.prop.key))}</div><div class="lbl">重点设备</div></div></div>
+    <div class="mini" style="margin-top:8px">风险位置 TOP3 · <span style="color:#f7a57d">重点设备异常 ${sum(S,s=>s.prop.abn)} 台</span></div>
     <div class="risk-list">${top.map(s=>`<div class="r clickable" data-site="${s.id}"><span class="tag lv${s.risk}">${RISK[s.risk]}</span><span class="nm">${s.name}</span><span class="mini">${CITIES[s.ci].name}</span></div>`).join('')}</div>`}
 /* ---------- 左：物资 ---------- */
 const MCOL={可用:'#0aac23',待检:'#338ced',临期待换:'#fbb315',缺损:'#dc3c3d',调拨中:'#00a888'};
@@ -118,7 +119,7 @@ let dir=1;setInterval(()=>{const b=$('#alist');if(b.matches(':hover'))return;if(
 function renderDuty(){const S=scopeSites(),A=scopeAlarms(),k=scopeK();const plan=sum(S,s=>s.duty.plan),act=plan-Math.round(plan*.03);
   const st=[['待确认',A.filter(a=>a.status==='待确认').length],['已派单',A.filter(a=>a.status==='已派单').length],['处置中',A.filter(a=>/处置中|联动|直达/.test(a.status)).length],['待核验',Math.round(6*k)],['已闭环',Math.round(132*k)]];
   const cities=state.city==null?CITIES.map(c=>[c.name,c.i]):CITIES[state.city].counties.map(i=>[COUNTIES[i].name,i]);
-  $('#dutyBody').innerHTML=`<div class="duty-top"><div class="s"><div class="lbl">值班到岗</div><div class="n num">${act}<small>/ ${plan} 人</small></div></div>
+  $('#dutyBody').innerHTML=`<div class="duty-top"><div class="s"><div class="lbl">值班到岗 / 应到</div><div class="n num">${act}<small>/${plan}</small></div></div>
     <div class="s"><div class="lbl">待办事项</div><div class="n num" style="color:#fcc451">${st[0][1]+st[1][1]}<small>件</small></div></div>
     <div class="s"><div class="lbl">今日闭环率</div><div class="n num">${pct(st[4][1],sum(st,s=>s[1])).toFixed(1)}<small>%</small></div></div></div>
     <div class="flow">${st.map(([n,v])=>`<div class="st"><div class="n num">${v}</div><div class="lbl">${n}</div></div>`).join('')}</div>

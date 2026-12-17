@@ -120,7 +120,7 @@ export function createMap(dom,lblEl){
     if(!b)b=[-24.4,-27.9,27.5,25.5];
     const cx=(b[0]+b[2])/2,cz=(b[1]+b[3])/2,w=b[2]-b[0],h=b[3]-b[1];
     if(dim==='2d'){const d=Math.max(w/aspect,h)*1.12/(2*Math.tan(15*Math.PI/180))+H;return tw.go(camera,controls,new THREE.Vector3(cx,d,cz+.01),new THREE.Vector3(cx,0,cz))}
-    if(!state.city&&!state.site)return tw.go(camera,controls,HOME.p,HOME.t);
+    if(!state.city&&!state.site){const f=Math.max(1,1.75/aspect);return tw.go(camera,controls,HOME.t.clone().add(HOME.p.clone().sub(HOME.t).multiplyScalar(f)),HOME.t)}
     const sz=Math.max(Math.max(w/aspect,h)*1.15+5,13);tw.go(camera,controls,new THREE.Vector3(cx,sz*1.45+4,cz+sz*1.25+3),new THREE.Vector3(cx,0,cz+.8))}
   function setDim(d){dim=d;controls.enableRotate=d==='3d';glow.visible=d==='3d';fly()}
   function apply(){
@@ -142,7 +142,7 @@ export function createMap(dom,lblEl){
   function update(t,dt){U.time.value=t;ring1.rotation.z=t*.05;ring2.rotation.z=-t*.08;
     siteObjs.forEach(o=>o.cap.rotation.y=t*1.5);matG.children.forEach((m,i)=>{m.rotation.y=t+i;m.position.y=H+.6+Math.sin(t*2+i)*.15});
     tw.step(performance.now());controls.update()}
-  function resize(w,h){camera.aspect=w/h;aspect=w/h;camera.updateProjectionMatrix();labels.setSize(w,h);lineMats.forEach(m=>m.resolution.set(w,h))}
+  function resize(w,h){camera.aspect=w/h;aspect=w/h;camera.updateProjectionMatrix();labels.setSize(w,h);lineMats.forEach(m=>m.resolution.set(w,h));fly()}
   return{scene,camera,controls,labels,update,resize,onMove,onClick,setLayer,setDim,home:()=>set({city:null,county:null,site:null}),
     spin:v=>controls.autoRotate=v,stopTween:()=>tw.stop()}
 }
