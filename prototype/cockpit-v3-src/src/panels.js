@@ -16,7 +16,7 @@ const ICO={g:'<span class="dot g"></span>',y:'<span class="dot y"></span>',r:'<s
 /* ---------- 顶部 ---------- */
 function tick(){const d=new Date();const s=Math.floor(d.getSeconds()/30)*30;
   $('#updT').textContent=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(s);
-  $('#updD').textContent='星期'+'日一二三四五六'[d.getDay()]}
+}
 function fillSelects(){
   const c=$('#sCity'),k=$('#sCounty'),s=$('#sSite');
   c.innerHTML='<option value="">全部州市</option>'+CITIES.map(x=>`<option value="${x.i}">${x.name}</option>`).join('');c.value=state.city??'';
