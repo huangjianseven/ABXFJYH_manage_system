@@ -165,6 +165,8 @@ document.addEventListener('click',e=>{const u=e.target.closest('[data-unit]');if
   const s=e.target.closest('[data-site]');if(s){const x=SITES[+s.dataset.site];set({city:x.ci,county:x.ki,site:x,dim:'3d',focus:x===EMG?'cab3':null})}});
 
 export function renderAll(){fillSelects();renderPerson();renderProp();renderMat();renderStd();renderOv();renderDev();renderAlarm();renderDuty();renderMajor()}
-export function initPanels(){fit();addEventListener('resize',fit);tick();setInterval(tick,1000);renderAll();onChange(renderAll);
+function fsInit(){const b=$('#fsBtn');if(!b)return;const lab=()=>b.querySelector('span').textContent=document.fullscreenElement?'退出全屏':'全屏';
+  b.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};document.addEventListener('fullscreenchange',lab)}
+export function initPanels(){fsInit();fit();addEventListener('resize',fit);tick();setInterval(tick,1000);renderAll();onChange(renderAll);
   setInterval(()=>{const a=mkAlarm(new Date(),true);a.lv=Math.max(2,a.lv);ALARMS.push(a);if(ALARMS.length>42)ALARMS.splice(ALARMS.findIndex(x=>!x.emg),1);renderOv();renderAlarm();renderDuty();setTimeout(()=>a.fresh=false,2500)},12000);
   setInterval(renderMajor,30000)}

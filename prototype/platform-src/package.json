@@ -1,0 +1,6 @@
+{
+  "name": "anxiao-platform",
+  "private": true,
+  "scripts": { "build": "sh build.sh" },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}
