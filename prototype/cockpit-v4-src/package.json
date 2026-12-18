@@ -1,0 +1,22 @@
+{
+  "name": "cockpit-v3",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "geo": "node geo.mjs",
+    "build": "sh build.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "d3-delaunay": "^6.0.6",
+    "esbuild": "^0.28.2",
+    "polygon-clipping": "^0.15.7",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "echarts-china-cities-js": "0.1.4"
+  }
+}
