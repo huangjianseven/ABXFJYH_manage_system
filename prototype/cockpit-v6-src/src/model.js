@@ -211,8 +211,6 @@ export const FIRE_HZ=(()=>{const r=mulberry32(77);const T=['灭火器压力不�
 export const SEC_MNODES=['事件发现/告警触发','事件核实','事件升级与响应启动','响应级别及指挥关系确认','处置力量/责任人员安排','现场到达与处置反馈','事件控制','复核、调查与归档'];
 export const FIRE_MNODES=['火警信号/事件发现','现场核实与事件确认','事件升级及响应启动','响应级别、指挥关系和参与岗位确认','消防联动预案匹配及执行状态','消防队伍/人员/装备/物资调度','消防水源和现场保障','现场处置与进展回传','火情受控','复核、调查、报送和归档'];
 const upg=(cat,st,lv,not)=>{const a=ALARMS.find(x=>x.cat===cat&&x.status===st&&x.lv===lv&&!x.upgraded&&!(not||[]).includes(x.site));a.upgraded=true;return a};
-const aS1=upg('sec','处理中',2),aS2=upg('sec','待复核',2,[aS1.site]),aF2=upg('fire','处理中',2,[EMG]);
-const aF3=ALARMS.find(x=>x.cat==='fire'&&x.status==='待核实'&&x.site!==EMG);aF3.pendingUp=true;
 const M=(o)=>({...o,t:o.alarm?o.alarm.t:o.t,site:o.alarm?o.alarm.site:o.site,alarmId:o.alarm?o.alarm.id:null});
 const mt=(arr)=>arr;
 export const MAJOR=[
@@ -222,20 +220,8 @@ export const MAJOR=[
     tl:[[0,'储能消防系统','3# 舱 2 簇 68.4℃，视频烟雾、可燃气体同时触发'],[1,'值班员 周海','调阅视频确认冒烟迹象'],[4,'值班主管','升级为重大消防事件，启动二级响应'],[5,'省公司应急指挥中心','指挥长 刘建国；参与岗位：运维、安消、调度'],
       [6,'储能消防系统','匹配《储能电站火灾专项预案》；联动 5 项，1 项超时（见联动执行）'],[7,'指挥长','调派昆明应急抢修队，调拨物资 3 类'],[8,'运维班 赵勇','水池液位、管网压力正常'],[12,'运维班 赵勇','通风启动、人员疏散完成，回传现场画面'],[null,'现场指挥','待温度稳定 30 分钟后确认'],[null,'安消专业室','']],
     link:[['视频复核','视频监控系统',0.2,'成功',0.3,''],['门禁解锁/疏散通行','门禁系统',1.1,'成功',1.2,''],['应急广播','广播系统',1.1,'超时',null,'储能舱区分区 2 无回执；已由值班员人工喊话接管'],['声光告警','火灾报警系统',0.1,'成功',0.1,''],['喷淋/气体灭火系统动作','气体灭火控制器',null,'待命',null,'未达启动条件，保持自动待命']]}),
-  M({id:'ZD-XF-'+NOW.getFullYear()+pad(NOW.getMonth()+1)+'-02',cat:'fire',name:`${aF2.site.name} 电缆夹层火情`,lvl:'三级响应',type:'电气火灾',alarm:aF2,state:'已控制/待复核',area:'电缆夹层',
-    lead:`${cityUnit(aF2.site.ci)}安监部`,force:`${siteUnit(aF2.site)}运维班 5 人`,mat:'干粉灭火器 12 具、红外测温仪 2 台',water:'管网压力 0.38 MPa，正常',ext:'未请求属地消防救援力量',progress:'明火已扑灭，过火电缆已隔离，待专业复核',
-    tl:[[0,'电气火灾监控系统','线路温度 96℃ + 感烟探测器报警'],[2,'值班员','视频确认有烟'],[6,'值班主管','启动三级响应'],[7,`${cityUnit(aF2.site.ci)}安监部`,'牵头处置'],[8,'火灾报警系统','声光告警、广播联动完成'],[10,'安监部','运维班 5 人出动'],[12,'运维班','消防水系统正常'],[26,'运维班','扑灭明火，隔离过火电缆'],[48,'现场负责人','火情受控'],[null,'安消专业室','']],
-    link:[['视频复核','视频监控系统',0.3,'成功',0.4,''],['门禁解锁/疏散通行','门禁系统',1.0,'成功',1.1,''],['应急广播','广播系统',1.0,'成功',1.1,''],['声光告警','火灾报警系统',0.1,'成功',0.1,''],['喷淋系统动作','自动灭火系统',null,'未触发',null,'电缆夹层为气体保护区，未达动作条件']]}),
-  M({id:'ZD-XF-'+NOW.getFullYear()+pad(NOW.getMonth()+1)+'-03',cat:'fire',name:`${aF3.site.name} ${aF3.name}（待确认是否升级）`,lvl:'待定级',type:'待确认事件',alarm:aF3,state:'待确认/待启动',area:aF3.area,
-    lead:'值班主管（待指定）',force:'—',mat:'—',water:'正常',ext:'—',progress:'等待视频与现场核实，满足条件后由有权限人员启动响应',tl:[[0,aF3.src,aF3.name],[null,'值班员','现场核实'],[null,'值班主管',''],[null,'',''],[null,'',''],[null,'',''],[null,'',''],[null,'',''],[null,'',''],[null,'','']],link:[]}),
   M({id:'ZD-XF-'+NOW.getFullYear()+pad(NOW.getMonth()+1)+'-00',cat:'fire',name:(SITES.find(s=>CITIES[s.ci].name==='曲靖市'&&s.type==='变电站')||SITES[5]).name+' 主变区火情',lvl:'三级响应',type:'设备火灾',t:new Date(NOW.getFullYear(),NOW.getMonth(),6,15,12),site:SITES.find(s=>CITIES[s.ci].name==='曲靖市'&&s.type==='变电站')||SITES[5],state:'已归档',area:'主变区',
     lead:'曲靖供电局安监部',force:'运维班 8 人、属地消防 1 支',mat:'泡沫灭火剂 2 t',water:'正常',ext:'属地消防救援站到场协助（已归档记录）',progress:'已归档',tl:[[0,'火灾报警系统','主变区感温报警'],[2,'值班员','确认'],[5,'值班主管','启动三级响应'],[6,'安监部',''],[7,'',''],[9,'',''],[10,'',''],[30,'',''],[55,'','火情受控'],[4320,'安消专业室','调查报告归档']],link:[]}),
-  M({id:'ZD-AF-'+NOW.getFullYear()+pad(NOW.getMonth()+1)+'-01',cat:'sec',name:`${aS1.site.name} 周界多人翻越入侵`,lvl:'三级响应',type:'重大入侵',alarm:aS1,state:'现场处置中',area:aS1.area,
-    lead:`${cityUnit(aS1.site.ci)}安保部`,force:`${siteUnit(aS1.site)}安保队 6 人，已通报属地派出所`,progress:'1 人已控制，另 1 人沿周界北侧逃离，正在搜索；视频持续跟踪',
-    tl:[[0,'周界报警系统','防区 3 触网 + 视频检测到 2 人翻越'],[2,'值班员','视频确认入侵'],[5,'值班主管','升级重大安防事件，启动三级响应'],[6,`${cityUnit(aS1.site.ci)}安保部`,'牵头处置'],[8,'安保部','安保队 6 人出动'],[19,'安保队','到达现场，控制 1 人'],[null,'安保部',''],[null,'安消专业室','']]}),
-  M({id:'ZD-AF-'+NOW.getFullYear()+pad(NOW.getMonth()+1)+'-02',cat:'sec',name:`${aS2.site.name} 重点区域人员闯入`,lvl:'四级响应',type:'重点区域安全事件',alarm:aS2,state:'已控制/待复核',area:aS2.area,
-    lead:`${siteUnit(aS2.site)}安保队`,force:'安保队 3 人',progress:'闯入人员为外包施工人员走错区域，已带离并补登记，待复核',
-    tl:[[0,'视频智能分析','重点区域闯入'],[3,'值班员','确认'],[6,'值班主管','启动四级响应'],[7,'安保队',''],[8,'安保队','3 人出动'],[17,'安保队','人员带离'],[35,'安保队','事件控制'],[null,'安消专业室','']]}),
   M({id:'ZD-AF-'+NOW.getFullYear()+pad(NOW.getMonth()+1)+'-00',cat:'sec',name:(SITES.find(s=>s.ci===KM&&s.type==='变电站')||SITES[0]).name+' 周界入侵事件',lvl:'三级响应',type:'重大入侵',t:new Date(NOW.getFullYear(),NOW.getMonth(),9,1,42),site:SITES.find(s=>s.ci===KM&&s.type==='变电站')||SITES[0],state:'已归档',area:'周界东侧',lead:'昆明供电局安保部',
     force:'安保队 6 人、属地派出所',progress:'入侵人员已移交公安，围栏已修复',tl:[[0,'周界报警系统','防区 3 触网'],[2,'值班员','确认入侵'],[5,'值班主管','启动三级响应'],[6,'安保部',''],[8,'安保部','安保队 6 人出动'],[21,'安保队','移交公安'],[38,'安保部','事件控制'],[2880,'安消专业室','调查报告归档']]})];
 export const majorNodes=m=>m.cat==='fire'?FIRE_MNODES:SEC_MNODES;

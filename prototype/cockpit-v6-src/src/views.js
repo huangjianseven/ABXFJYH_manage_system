@@ -215,17 +215,13 @@ function keyPanel(){const k=keyStat(inScope);const it=(n,v,key,clr)=>`<div class
 
 /* ======================= 重大事件置顶（关闭 / 处置 / 忽略） ======================= */
 function pinMajors(){const c=topicCat();const M=MAJOR.filter(m=>m.state!=='已归档'&&!m.ignored&&(!c||m.cat===c)&&inScope(m.site));if(!M.length)return'';
-  return`<div class="mjpin"><div class="mp-h">${ic('siren',14)}重大事件 <b class="num">${M.length}</b><em>置顶 · 需处置决策</em></div>${M.map(m=>{const min=Math.round((NOW-m.t)/60000);return`<div class="mp ${/待确认/.test(m.state)?'pend':''}" data-pm="${m.id}">
+  return`<div class="mjpin"><div class="mp-h">${ic('siren',14)}重大事件<em>置顶 · 需处置决策</em></div>${M.map(m=>{const min=Math.round((NOW-m.t)/60000);return`<div class="mp ${/待确认/.test(m.state)?'pend':''}" data-pm="${m.id}">
     <div class="mp-t"><span class="tag ${/待确认/.test(m.state)?'lv2':'lv1'}">${m.lvl}</span><b>${esc(m.name)}</b></div>
     <div class="mp-s"><span>${m.cat==='fire'?'消防':'安防'} · ${esc(m.state)} · 已持续 ${min>600?Math.round(min/60)+' 小时':min+' 分钟'}</span>
     <span class="mp-b"><button class="mb pri" data-act="do">处置</button><button class="mb" data-act="close">关闭</button><button class="mb" data-act="ign">忽略</button></span></div></div>`}).join('')}</div>`}
 function bindPin(B){$$('[data-pm]',B).forEach(row=>{const m=MAJOR.find(x=>x.id===row.dataset.pm);
   row.onclick=e=>{const b=e.target.closest('[data-act]');if(!b){set({city:m.site.ci,county:m.site.ki,site:m.site});siteCard($('#scard'),m.site,{cat:topicCat(),onEnter:ctx.enterSite});return}
     const act=b.dataset.act;if(act==='do')return majorDetail(m);
-    if(!role().dispatch)return toast('当前角色无处置决策权限');
-    const close=act==='close';const md=modal({title:`${close?'关闭':'忽略'}重大事件 <span class="simtag">模拟操作</span>`,width:600,body:`<div class="confirm">${esc(m.name)}<div class="mut" style="margin-top:4px">${esc(m.state)} · ${esc(m.progress)}</div></div>
-      <div class="form" style="margin-top:12px"><label class="full">${close?'关闭说明（必填）':'忽略原因（必填）'}<textarea id="mjWhy" rows="3" placeholder="${close?'例如：火情已受控，现场复核完毕，转入调查归档':'例如：经核实为重复上报，已并入其他事件'}"></textarea></label></div>
-      <div class="warn-box">${close?'关闭后事件转为“已归档”，从置顶列表移除，处置记录保留。':'忽略仅从大屏置顶列表移除，事件仍在处置工作台中跟踪。'}</div>`,foot:`<button class="abtn" data-mx>取消</button><button class="abtn pri" id="mjOk">确认${close?'关闭':'忽略'}</button>`});
-    $('#mjOk',md).onclick=()=>{const why=$('#mjWhy',md).value.trim();if(!why)return toast(`请填写${close?'关闭说明':'忽略原因'}`);
-      if(close){m.state='已归档';m.progress=`已关闭：${why}`;const i=m.tl.findIndex(x=>x[0]==null);if(i>=0)m.tl[i]=[Math.round((Date.now()-m.t)/60000),`${role().user}（${role().name}）`,why]}else{m.ignored=true;m.ignoreWhy=why}
-      md.close();toast(`模拟操作：已${close?'关闭':'忽略'}“${m.name}”`);update()}}})}
+    const close=act==='close';const who=`${role().user}（${role().name}）`;
+    if(close){m.state='已归档';m.progress=`已由${who}在驾驶舱关闭`;const i=m.tl.findIndex(x=>x[0]==null);if(i>=0)m.tl[i]=[Math.round((Date.now()-m.t)/60000),who,'驾驶舱关闭事件']}else m.ignored=true;
+    toast(`模拟操作：已${close?'关闭':'忽略'}“${m.name}”`);update()}})}
