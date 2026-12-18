@@ -9,7 +9,7 @@ import linkage from './pages/linkage.js';
 import emergency from './pages/emergency.js';
 import supervise from './pages/supervise.js';
 
-export const COCKPIT='安消综合驾驶舱_V4.html';
+export const COCKPIT='安消综合驾驶舱_V5.html';
 const MODS=[workbench,monitor,inspect,warn,ops,linkage,emergency,supervise];
 let leave=[];export const onLeave=f=>leave.push(f);
 export const go=route=>{location.hash='#/'+route};
