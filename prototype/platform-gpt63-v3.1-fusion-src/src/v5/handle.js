@@ -7,6 +7,7 @@ import {LV,LVT,tl,elapsed} from '../cases.js';
 import {attachVideo,stopAll,drawFrame,detachVideo} from '../video.js';
 import {ic,tg,hm,hms,mdhm,LAYERS} from './mk.js';
 import {devicesOf} from './m02.js';
+import {mountEngine,setEngineVisible} from './wbx.js';
 import SP1 from './sp1.js';import SP2 from './sp2.js';import SP3 from './sp3.js';
 import {waterOf,fireOf,perimOf,essOf,elecOf,gasOf,keyOf,accessOf} from './mdata.js';
 /* ---------- 统一办理记录（工作台“已办”、事件时间线共用） ---------- */
@@ -16,7 +17,8 @@ function record(o){DONE.unshift({rid:'REC-'+(DONE.length+1001),at:now(),handler:
 /* ---------- 能力匹配：按业务对象调用场景中心的专业监测能力 ---------- */
 const SYSMAP=[['water',/水泵|水压|水池|消防水|管网|稳压/,SP1.m04,'消防水系统监测'],['fire',/火警|烟感|感烟|火灾报警|主机/,SP1.m03,'消防主机信号监测'],['perim',/周界|围栏|入侵/,SP2.m06,'周界围栏状态监测'],['ess',/储能|热失控|电池/,SP3.m09,'储能设施消防监测'],
   ['gas',/可燃气体|LEL|燃气/,SP2.m05,'可燃气体监测'],['elec',/电气|剩余电流|配电/,SP2.m05,'电气火灾监测'],['access',/门禁|通行|人员|车辆|准入/,SP2.m07,'人车物通行监测'],['key',/./,SP3.m08,'重点防火部位监测']];
-const sysOf=x=>SYSMAP.find(m=>m[1].test(`${x.type||''}${x.title||''}${x.obj||''}`))||SYSMAP[7];
+const WBSYS={'WB-001':'key','WB-003':'access','WB-004':'key','WB-005':'key','WB-006':'ess','WB-007':'perim','WB-008':'fire','WB-009':'key','WB-010':'key','WB-011':'fire'};
+const sysOf=x=>(x.id&&WBSYS[x.id]&&SYSMAP.find(m=>m[0]===WBSYS[x.id]))||SYSMAP.find(m=>m[1].test(`${x.type||''}${x.title||''}${x.obj||''}`))||SYSMAP[7];
 const LKEY={water:'water',fire:'fire',perim:'perim',ess:'ess',gas:'elec',elec:'elec',access:'access',key:'key'};
 const KIND={water:['pump','corridor'],fire:['corridor','switch','control'],perim:['fence','gate','pgate'],ess:['essin','essout','control'],gas:['corridor','switch'],elec:['switch','ware','cable'],access:['gate','pgate'],key:['switch','cable','control']};
 /* ---------- 流程定义 ---------- */
@@ -28,12 +30,24 @@ const EVID={};const evOf=k=>EVID[k]||(EVID[k]=[]);
 const evHtml=(k,stage)=>{const L=evOf(k).filter(x=>!stage||x.stage===stage);return`<div class="hv-ev">${L.map((x,i)=>`<div class="hv-evi" title="${esc(x.name)}"><img src="${x.src}"><em>${esc(x.name)}</em><button data-evdel="${evOf(k).indexOf(x)}">×</button></div>`).join('')}<label class="hv-evi add">${ic('cam',18)}<span>上传现场照片</span><input type="file" accept="image/*" multiple data-evup hidden></label></div>`};
 /** 打开办理视图：item 来自统一待办池；onBack 返回待办列表 */
 export function openHandle(el,item,{onBack,go,onDone}){
-  const isCase=!!item.e;const e=item.e;const site=isCase?e.site:(SITES.find(s=>s.name===item.site)||null);
+  const isCase=!!item.e;const e=item.e;const site=isCase?e.site:(SITES.find(s=>s.name===item.site)||SITES.find(s=>item.site&&String(item.site).startsWith(s.name))||null);
+  const eng=!!(item.wbx||item.wbxRec);let engStop=null;
   const key=isCase?e.id:(item.id||item.title);const sys=sysOf(isCase?e:item);
-  let capTab='mon',leaves=[];const cleanup=()=>{leaves.forEach(f=>{try{f()}catch(x){}});leaves=[];stopAll()};
+  let capTab=eng?'frm':'mon',leaves=[];const cleanup=()=>{leaves.forEach(f=>{try{f()}catch(x){}});leaves=[];stopAll()};
   const G=GSTATE[key]||(GSTATE[key]={step:0,data:{}});
   const steps=isCase?CSTEPS:GSTEPS;const cur=()=>isCase?caseStep(e):G.step;
-  function draw(notice){cleanup();const st=cur();const stage=steps[Math.min(st,steps.length-1)];
+  function drawEng(){cleanup();
+    el.innerHTML=`<div class="hv hv-eng">
+      <div class="hv-hd"><button class="btn" id="hvBack">${ic('back',15)}返回待办列表</button><div class="hv-t"><div>${tag(LV[item.lv]||'三级',LVT[item.lv]||'warn')}<b>${esc(item.title)}</b>${item.id?`<span class="num muted">${esc(item.id)}</span>`:''}</div><span>${esc(item.biz||'')}　·　${site?`${esc(CITIES[site.ci].name)} · ${esc(COUNTIES[site.ki].name)} · <b>${esc(site.name)}</b>`:esc(item.site||'')}</span></div>
+        <div class="hv-m">${item.st?`<div><span>当前环节</span><b class="c-blue">${esc(item.st)}</b></div>`:''}${item.due?`<div><span>办理期限</span><b class="num">${mdhm(item.due)}</b></div>`:''}</div></div>
+      ${site?`<div class="hv-etab"><div class="tb5">${[['frm',item.wbxRec?'办理详情':'业务办理表单'],['mon',sys[3]],['vid','实时监控画面'],['dev','设备运行数据'],['his','历史与告警记录']].map(([k,l])=>`<button data-cap="${k}" class="${k===capTab?'on':''}">${esc(l)}</button>`).join('')}</div><div class="ex muted sm">办理过程中直接调用场景中心能力 · 与 ${esc(site.name)} 场所台账同一数据源 · 切换不丢失已填写内容</div></div>`:''}
+      <div class="hv-ebox"><div class="wbx-slot" id="wbxSlot"></div><section class="pn hv-cap hv-ecap" id="capBox" style="display:none"><div class="pb"><div id="cap"></div></div></section></div></div>`;
+    const back=()=>{cleanup();if(engStop){engStop();engStop=null}onBack()};
+    $('#hvBack',el).onclick=back;
+    engStop=mountEngine($('#wbxSlot',el),item.wbxRec?'rec='+item.wbxRec:item.id,()=>{cleanup();engStop=null;onBack()});
+    $$('[data-cap]',el).forEach(b=>b.onclick=()=>{capTab=b.dataset.cap;$$('[data-cap]',el).forEach(x=>x.classList.toggle('on',x===b));const f=capTab==='frm';
+      $('#capBox',el).style.display=f?'none':'';$('#wbxSlot',el).style.display=f?'':'none';setEngineVisible(f);if(f){cleanup()}else cap()})}
+  function draw(notice){if(eng){drawEng();return}cleanup();const st=cur();const stage=steps[Math.min(st,steps.length-1)];
     el.innerHTML=`<div class="hv">
       <div class="hv-hd"><button class="btn" id="hvBack">${ic('back',15)}返回待办列表</button><div class="hv-t"><div>${tag(LV[item.lv]||'三级',LVT[item.lv]||'warn')}<b>${esc(isCase?e.title:item.title)}</b>${isCase?`<span class="num muted">${e.id}</span>`:''}</div>
         <span>${esc(item.biz||'')}　·　${site?`${esc(CITIES[site.ci].name)} · ${esc(COUNTIES[site.ki].name)} · <b>${esc(site.name)}</b>`:esc(item.site||'')}${isCase?`　·　${esc(e.area)} · ${esc(e.obj)}`:''}</span></div>
@@ -61,7 +75,7 @@ export function openHandle(el,item,{onBack,go,onDone}){
       const extra=sys[0]==='water'?(()=>{const w=waterOf(site);return`<div class="hv-dk">${w.pumps.map(p=>`<div class="${p.fault?'bad':''}"><b>${esc(p.n)}</b><span>${esc(p.st)} · ${esc(p.mode)} · 电源${esc(p.pw)}</span><em class="num">进/出口 ${p.pin}/${p.pout} MPa</em></div>`).join('')}${w.pts.map(p=>`<div class="${p.st!=='ok'?'bad':''}"><b>${p.id} ${esc(p.n)}</b><span>正常 ${p.lo}~${p.hi} MPa</span><em class="num">${p.v} MPa</em></div>`).join('')}</div>`})():'';
       box.innerHTML=`${extra}<table class="tb5t"><thead><tr><th>设备 / 监测点</th><th>编码</th><th>状态</th><th>实时读数 / 说明</th><th>数据更新</th></tr></thead><tbody>${D.sort((a,b)=>['alarm','fault','off','shield','on'].indexOf(a.st)-['alarm','fault','off','shield','on'].indexOf(b.st)).slice(0,14).map(d=>`<tr><td><b>${esc(d.n)}</b></td><td class="num">${esc(d.code)}</td><td>${tg(STL[d.st],STT[d.st])}</td><td>${esc(d.extra)}</td><td class="num">${hm(NOW)}</td></tr>`).join('')||'<tr><td colspan="5"><div class="empty sm">该场所未接入此类设备</div></td></tr>'}</tbody></table><div class="muted sm" style="margin-top:6px">设备台账与运行数据来自场景中心统一设备档案。</div>`;return}
     const H=[...(isCase?e.sig.map(g=>({t:g.tOcc,k:g.code,v:g.val,src:g.src,st:'已挂接本事件'})):[]),...histOf(sys[0],site)];
-    box.innerHTML=`<table class="tb5t"><thead><tr><th>时间</th><th>来源</th><th>信号 / 异常</th><th>数值</th><th>状态</th></tr></thead><tbody>${H.sort((a,b)=>b.t-a.t).slice(0,12).map(h=>`<tr><td class="num">${mdhm(h.t)}</td><td>${esc(h.src||sys[3])}</td><td>${esc(h.k)}</td><td class="num">${esc(h.v||'—')}</td><td>${tg(h.st,/恢复|挂接/.test(h.st)?'good':'warn')}</td></tr>`).join('')}</tbody></table>`}
+    box.innerHTML=`<table class="tb5t"><thead><tr><th>时间</th><th>来源</th><th>信号 / 异常</th><th>数值</th><th>状态</th></tr></thead><tbody>${H.sort((a,b)=>b.t-a.t).slice(0,12).map(h=>`<tr><td class="num">${mdhm(h.t)}</td><td>${esc(h.src||sys[3])}</td><td>${esc(h.k)}</td><td class="num">${esc(h.v||'—')}</td><td>${tg(h.st,/恢复|挂接/.test(h.st)?'good':'warn')}</td></tr>`).join('')||`<tr><td colspan="5"><div class="empty sm">${esc(site.name)} 近 30 天无${esc(sys[3].replace(/监测$/,''))}告警记录</div></td></tr>`}</tbody></table>`}
   /* 现场视频核查：摄像机调用 / 多画面 / 云台控制 / 预置位 / 告警时段录像回放 / 截图留证 / 核查记录（复用全域视频汇聚能力） */
   function vid(box){const S=VV[key]||(VV[key]={sel:null,lay:4,mode:'live',pz:{},log:[],pos:0,play:true});
     const cs=camerasOf(site);const pri=KIND[sys[0]]||[];const L=[...cs.filter(c=>pri.includes(c.kind)).sort((a,b)=>pri.indexOf(a.kind)-pri.indexOf(b.kind)),...cs.filter(c=>!pri.includes(c.kind))];const ok=canView(site);
@@ -160,7 +174,7 @@ export function openHandle(el,item,{onBack,go,onDone}){
   function refreshEv(){$$('.hv-ev',el).forEach(b=>{const lab=b.closest('.hv-f');const stage=steps[cur()];b.outerHTML=evHtml(key,stage)});bindEv()}
   function bindEv(){$$('[data-evup]',el).forEach(i=>i.onchange=()=>{const stage=steps[cur()];[...i.files].forEach(f=>{const r=new FileReader();r.onload=()=>{evOf(key).push({name:f.name,src:r.result,stage});refreshEv()};r.readAsDataURL(f)})});
     $$('[data-evdel]',el).forEach(b=>b.onclick=ev=>{ev.preventDefault();evOf(key).splice(+b.dataset.evdel,1);refreshEv()})}
-  draw();return cleanup}
+  draw();return()=>{cleanup();if(engStop){engStop();engStop=null}}}
 /** 已办详情（当时表单、证据、流向） */
 export function showRecord(r){const L={way:'核实方式',res:'核实结论',who:'现场核实人',at:'到场时间',desc:'现场情况',lv:'风险等级',type:'问题类型',cause:'原因分析',how:'处置方式',warn:'发布预警',team:'维修班组',lead:'维修负责人',due:'完成时限',parts:'备品备件',req:'维修要求',safe:'安全措施',arr:'到场时间',fc:'故障原因',fix:'处理措施',rep:'更换部件',pv:'维修后出口压力',ok:'恢复情况',rw:'复核方式',rv:'复核结论',ro:'复核意见',cat:'归档分类',haz:'关联隐患',sum:'归档摘要',acc:'接收意见',plan:'计划完成',exe:'执行情况',rs:'办理结果',rm:'结果说明',ad:'审核结论',ao:'审核意见',sm:'办结摘要'};
   openModal({title:`办理记录详情 · ${esc(r.stage)}`,body:`<div class="kv5 hv-rk">${[['事项',`${r.title}${r.taskId?'（'+r.taskId+'）':''}`],['业务场景',r.biz||'—'],['所属场所',r.site||'—'],['办理环节',r.stage],['办理结果',r.outcome],['办理状态',r.status],['后续流向',r.next||'业务已关闭／办结'],['办理人',`${r.handler} · ${r.roleName}`],['办理时间',r.at.toLocaleString('zh-CN',{hour12:false})]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>

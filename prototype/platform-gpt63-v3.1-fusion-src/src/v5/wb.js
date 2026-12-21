@@ -45,10 +45,10 @@ export function home(el,ctx){const f=['todo','done','soon','over','follow','shif
   el.innerHTML=`<div class="wb5">
     <div class="wb-rm">
       ${E_ESS.resp&&E_ESS.resp.st!=='已终止'?`<div class="rm rm-e"><i class="pls"></i><div class="rm-b"><div class="rm-h"><b>重大事件处置中</b>${tag(E_ESS.resp.lv,'crit')}</div><div class="rm-t">${esc(EMG.name)} ${esc(E_ESS.title)}</div>
-        <div class="rm-m"><span>事件编号 <b class="num">${E_ESS.id}</b></span><span>指挥员 <b>${esc(E_ESS.resp.cmd)}</b></span><span>已持续 <b class="num">${elapsed(E_ESS)}</b></span></div></div><button class="btn danger" data-g="esc">进入处置台</button></div>`
+        <div class="rm-m"><span>事件编号 <b class="num">${E_ESS.id}</b></span><span>指挥员 <b>${esc(E_ESS.resp.cmd)}</b></span><span>已持续 <b class="num">${elapsed(E_ESS)}</b></span></div></div><button class="btn danger" data-hc="${E_ESS.id}">进入处置办理</button></div>`
       :`<div class="rm rm-ok"><i class="okd"></i><div class="rm-b"><b>当前无重大事件</b><div class="muted sm">授权范围内无正在响应的重大事件</div></div></div>`}
       ${take.length?`<div class="rm rm-t"><div class="rm-b"><div class="rm-h"><b>待人工接管任务</b><span class="cnt2 num">${take.length}</span><span class="muted sm">自动联动停在人工确认节点</span></div>
-        ${take.slice(0,2).map(x=>`<div class="rm-r"><span class="s">${esc(x.e.site.name)}</span><span>${esc(x.s[0])}</span><span class="muted">联动场景 ${esc(x.l.plan.replace(/\s*v\d+$/,''))}</span><span class="muted num">预案 ${esc((x.l.plan.match(/v\d+$/)||['v1'])[0])}</span><button class="btn sm pri" data-g="l08">接管</button></div>`).join('')}</div></div>`
+        ${take.slice(0,2).map(x=>`<div class="rm-r"><span class="s">${esc(x.e.site.name)}</span><span>${esc(x.s[0])}</span><span class="muted">联动场景 ${esc(x.l.plan.replace(/\s*v\d+$/,''))}</span><span class="muted num">预案 ${esc((x.l.plan.match(/v\d+$/)||['v1'])[0])}</span><button class="btn sm pri" data-hc="${x.e.id}">接管办理</button></div>`).join('')}</div></div>`
       :`<div class="rm rm-ok"><i class="okd"></i><div class="rm-b"><b>暂无待人工接管任务</b><div class="muted sm">联动执行正常</div></div></div>`}
     </div>
     <div class="wb-st">${[['todo','待我处理',C.todo,'项','c-blue',IC.task],['soon','即将超时',C.soon,'项','c-warn','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],['over','超时未办',C.over,'项','c-crit',IC.ev],['shift','本班未结',C.shift,'项','c-good','<path d="M4 8h13l-3-3M20 16H7l3 3"/>'],['follow','我关注的',C.follow,'项','c-pur','<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>']].map(([k,l,v,u,c,ic])=>`<div class="wst ${c} ${k===f?'on':''}" data-k="${k}"><i>${svg(ic,22)}</i><div><span>${l}</span><b class="num">${v}<small>${u}</small></b></div></div>`).join('')}</div>
@@ -68,6 +68,7 @@ export function home(el,ctx){const f=['todo','done','soon','over','follow','shif
   const rr=mulberry32(33);lineChart($('#tr',el),{x:hrs,series:[{name:'告警',values:hrs.map((_,i)=>Math.round(6+rr()*9+(i===hrs.length-2?9:0))),color:'#2f8cff'}],h:innerHeight<1000?110:170,unit:'条',area:true,dots:true});
   $$('[data-g]',el).forEach(b=>b.onclick=ev=>{ev.stopPropagation();ctx.go(b.dataset.g)});
   $$('[data-k]',el).forEach(b=>b.onclick=()=>ctx.go('home/'+b.dataset.k));
+  $$('[data-hc]',el).forEach(b=>b.onclick=ev=>{ev.stopPropagation();const e=CASES.find(c=>c.id===b.dataset.hc);if(!e)return;const it=pool().find(x=>x.e===e)||{e,lv:e.lv,title:e.title,site:e.site.name,biz:e.resp?'应急指挥':'风险预警与隐患治理',src:e.resp?'应急指挥':'风险预警',due:e.due,owner:role().user};handle(it)});
   const base=()=>f==='done'?doneList():f==='shift'?shiftList():f==='follow'?[...pool(),...shiftList()].filter((x,i,a)=>FOLLOW.has(keyOf(x))&&a.findIndex(y=>keyOf(y)===keyOf(x))===i):pool().filter(x=>f==='soon'?mins(x)>=0&&mins(x)<=60:f==='over'?mins(x)<0:true);
   function list(){const B=base();const T=TABS.find(t=>t[0]===tab);
     const CC=counts();$('#tabs',el).innerHTML=`<div class="tabs">${Object.entries(TITLE).map(([k,l])=>`<button data-cat="${k}" class="${k===f?'on':''}">${l}<span class="c num">${CC[k]}</span></button>`).join('')}</div>`;
@@ -93,8 +94,6 @@ export function home(el,ctx){const f=['todo','done','soon','over','follow','shif
   $('#rst',el).onclick=()=>{Object.keys(F).forEach(k=>F[k]='');$$('[data-ff]',el).forEach(i=>i.value='');list()};
   function handle(x){if(x.rec){showRecord(x.rec);return}
     if(x.at&&!x.wbxRec&&!x.e){showRecord({title:x.title,stage:x.src,outcome:x.res,status:'已完成',biz:x.biz,site:x.site,handler:x.owner,roleName:role().name,at:x.at,data:{}});return}
-    if(x.wbx||x.wbxRec){HANDLING=true;el.innerHTML=`<div class="hv"><div class="hv-hd"><button class="btn" id="hvBack">返回待办列表</button><div class="hv-t"><div>${tag(LV[x.lv]||'三级',LVT[x.lv]||'warn')}<b>${esc(x.title)}</b></div><span>${esc(x.biz||'')}　·　${esc(x.site||'')}</span></div></div><div class="wbx-slot" id="wbxSlot"></div></div>`;
-      const back=()=>{stop();HANDLING=false;home(el,ctx)};const stop=mountEngine($('#wbxSlot',el),x.wbxRec?'rec='+x.wbxRec:x.id,back);$('#hvBack',el).onclick=back;ctx.onLeave(()=>{stop();HANDLING=false});return}
     HANDLING=true;const stop=openHandle(el,x,{onBack:()=>{HANDLING=false;home(el,ctx)},onDone:()=>{ctx.refreshBadges()}});ctx.onLeave(()=>{stop&&stop();HANDLING=false})}
   if(ctx.arg&&/^h=/.test(ctx.arg)){const id=ctx.arg.slice(2);const x=[...pool(),...shiftList()].find(y=>y.id===id);if(x){handle(x);return}}
   list();if(UNSUB)UNSUB();UNSUB=onWbx(()=>{if(!HANDLING&&el.isConnected&&/^#\/home/.test(location.hash||'#/home'))home(el,ctx)});ctx.onLeave(()=>{if(UNSUB){UNSUB();UNSUB=null}})}
