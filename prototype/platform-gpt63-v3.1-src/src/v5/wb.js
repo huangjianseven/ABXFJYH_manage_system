@@ -64,7 +64,7 @@ export function home(el,ctx){const f=['todo','done','soon','over','follow','shif
   $$('[data-k]',el).forEach(b=>b.onclick=()=>ctx.go('home/'+b.dataset.k));
   const base=()=>f==='done'?doneList():f==='shift'?shiftList():f==='follow'?[...pool(),...shiftList()].filter((x,i,a)=>FOLLOW.has(keyOf(x))&&a.findIndex(y=>keyOf(y)===keyOf(x))===i):pool().filter(x=>f==='soon'?mins(x)>=0&&mins(x)<=60:f==='over'?mins(x)<0:true);
   function list(){const B=base();const T=TABS.find(t=>t[0]===tab);
-    const CC=counts();$('#tabs',el).innerHTML=`<div class="tabs">${Object.entries(TITLE).map(([k,l])=>`<button data-cat="${k}" class="${k===f?'on':''}">${l}<span class="c num">${CC[k]}</span></button>`).join('')}<span class="sp"></span><a class="wb-mob" data-g3="mobile">移动端（现场执行）›</a></div>`;
+    const CC=counts();$('#tabs',el).innerHTML=`<div class="tabs">${Object.entries(TITLE).map(([k,l])=>`<button data-cat="${k}" class="${k===f?'on':''}">${l}<span class="c num">${CC[k]}</span></button>`).join('')}</div>`;
     let L=B;
     if(F.src)L=L.filter(x=>x.src===F.src);if(F.lv)L=L.filter(x=>String(x.lv)===F.lv);if(F.site)L=L.filter(x=>x.site===F.site);if(F.co)L=L.filter(x=>(F.co==='是')===!!x.co);
     if(F.ot&&f!=='done')L=L.filter(x=>{const m=mins(x);return F.ot==='已超时'?m<0:F.ot==='即将超时'?m>=0&&m<=60:m>60});

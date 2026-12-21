@@ -933,6 +933,16 @@ body.wb-full .side,body.wb-full #sideTg{display:none}body.wb-full .main{padding-
 .wb5 #wl .tbl td{white-space:nowrap}.wb5 #wl .tbl td b{white-space:nowrap}
 @media (max-width:1500px){.wb5 .wb-g{grid-template-columns:minmax(0,1fr) 280px}.wb5 .wb-r{display:flex}.wb5 .wb-rm{grid-template-columns:1.1fr 1fr}.wb5 .rm-r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 54px 60px}.wb5 .rm-r>span:nth-child(3){display:none}.wb5 #wl .tbl{font-size:13px}.wb5 #wl th:nth-child(4),.wb5 #wl td:nth-child(4){display:none}.wb5 .wbf{gap:8px}.wb5 .wbf label{font-size:12.5px}.wb5 .wbf select{max-width:110px}}
 @media (max-height:950px){.wb5 .rm-m{gap:12px}.wb5 .wb-rm .rm{padding:8px 14px}.wb5 .wst{padding:8px 14px}.wb5 .wst b{font-size:22px}.wb5 #wl .tbl td{padding-top:5px;padding-bottom:5px}.wb5 .wbz .dn svg{width:110px;height:110px}.wb5 .qk a{padding:6px 2px;gap:4px}.wb5 .qk i{width:30px;height:30px}.wb5 .wbz-k{gap:4px 10px}.wb5 .wbz-k b{font-size:17px}.wb5 .wb-rm .rm-m{font-size:13px}}
+
+/* v3_1 小修：筛选框加长；顶部导航采用驾驶舱“进入工作台”按钮样式 */
+.wb5 .wbf select{min-width:150px;max-width:none}.wb5 .wbf select[data-ff=site]{min-width:230px}.wb5 .wbf select[data-ff=src]{min-width:170px}
+.tnav{align-items:center;gap:10px}
+.tnav .tn{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border:1px solid rgba(98,172,255,.38);border-radius:3px;background:rgba(10,30,66,.7);color:#cfe6ff;font-size:14.5px;text-decoration:none;white-space:nowrap;cursor:pointer}
+.tnav .tn::after,.tnav .tn::before{display:none!important}
+.tnav .tn:hover{border-color:#4fd8ff;color:#fff;box-shadow:0 0 12px rgba(79,216,255,.25) inset}
+.tnav .tn.on{background:linear-gradient(180deg,#2a72e0,#174fa8);border-color:#64b0ff;color:#fff;font-weight:600}
+.tnav .tn i{font-style:normal;font-size:12px;opacity:.8}
+.wb5 .wbf label{white-space:nowrap;flex:none}@media (max-width:1500px){.wb5 .wbf select{min-width:108px}.wb5 .wbf select[data-ff=src]{min-width:118px}.wb5 .wbf select[data-ff=site]{min-width:150px}}
 /*LIGHT*/
 </style>
 </head>
