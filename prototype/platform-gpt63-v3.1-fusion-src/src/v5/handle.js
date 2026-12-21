@@ -4,13 +4,13 @@
 import {$,$$,esc,tag,toast,openModal,closeDrawer} from '../ui.js';
 import {role,SITES,CITIES,COUNTIES,NOW,camerasOf,canView} from '../store.js';
 import {LV,LVT,tl,elapsed} from '../cases.js';
-import {attachVideo,stopAll} from '../video.js';
-import {ic,tg,hm,mdhm,LAYERS} from './mk.js';
+import {attachVideo,stopAll,drawFrame,detachVideo} from '../video.js';
+import {ic,tg,hm,hms,mdhm,LAYERS} from './mk.js';
 import {devicesOf} from './m02.js';
 import SP1 from './sp1.js';import SP2 from './sp2.js';import SP3 from './sp3.js';
 import {waterOf,fireOf,perimOf,essOf,elecOf,gasOf,keyOf,accessOf} from './mdata.js';
 /* ---------- 统一办理记录（工作台“已办”、事件时间线共用） ---------- */
-export const DONE=[];export const GDONE=new Set();const GSTATE={};
+export const DONE=[];export const GDONE=new Set();const GSTATE={};const VV={};
 const now=()=>new Date();
 function record(o){DONE.unshift({rid:'REC-'+(DONE.length+1001),at:now(),handler:role().user,roleName:role().name,...o});}
 /* ---------- 能力匹配：按业务对象调用场景中心的专业监测能力 ---------- */
@@ -56,15 +56,58 @@ export function openHandle(el,item,{onBack,go,onDone}){
   function ectx(){return{arg:`site=${site.id}&embed=1${sys[0]==='gas'?'&view=gas':''}`,go:r=>{if(/^m01/.test(r)){capTab='vid';$$('[data-cap]',el).forEach(x=>x.classList.toggle('on',x.dataset.cap==='vid'));cap()}else if(/^o02/.test(r)){capTab='dev';$$('[data-cap]',el).forEach(x=>x.classList.toggle('on',x.dataset.cap==='dev'));cap()}else toast('当前事项正在工作台内办理，相关能力已在本页调用')},onLeave:f=>leaves.push(f),refreshBadges:()=>{},P:{}}}
   function cap(){leaves.forEach(f=>{try{f()}catch(x){}});leaves=[];stopAll();const box=$('#cap',el);if(!box)return;box.className='cap-'+capTab;
     if(capTab==='mon'){box.innerHTML='<div class="emb" id="embm"></div>';try{sys[2]($('#embm',el),ectx())}catch(x){box.innerHTML=`<div class="empty sm">监测能力加载失败：${esc(x.message)}</div>`}return}
-    if(capTab==='vid'){const cs=camerasOf(site);const pri=KIND[sys[0]]||[];const L=[...cs.filter(c=>pri.includes(c.kind)),...cs.filter(c=>!pri.includes(c.kind))].slice(0,4);const ok=canView(site);
-      box.innerHTML=`<div class="hv-vg">${L.map((c,i)=>`<div class="vw">${ok&&c.online?'<canvas></canvas>':`<div class="vw-x"><b>${ok?'设备离线':'无调阅权限'}</b><span>${esc(c.name)}</span></div>`}<div class="osd1"><b>${esc(c.name)}</b><span>${esc(site.name)}</span></div><div class="osd2"><i class="cd st-${c.online?'on':'off'}"></i>${c.online?'在线':'离线'}</div>${ok&&c.online?`<button class="btn xs hv-snap" data-snap="${i}">${ic('cam',12)}截图留证</button>`:''}</div>`).join('')}</div><div class="muted sm" style="margin-top:6px">复用全域视频汇聚能力；截图将作为当前环节的现场证据自动附加到表单。</div>`;
-      $$('.hv-vg canvas',el).forEach((cv,i)=>attachVideo(cv,{...L[i],hot:isCase&&e.lv<=1&&i===0}));
-      $$('[data-snap]',el).forEach(b=>b.onclick=()=>{const cv=b.parentElement.querySelector('canvas');try{evOf(key).push({name:`${L[+b.dataset.snap].name} 截图 ${hm(now())}`,src:cv.toDataURL('image/jpeg',.8),stage:steps[cur()]});toast('已截图并附加到当前环节证据');refreshEv()}catch(x){toast('截图失败')}});return}
+    if(capTab==='vid'){vid(box);return}
     if(capTab==='dev'){const lk=LKEY[sys[0]];const D=devicesOf(site).filter(d=>d.lk===lk);const STL={alarm:'告警',fault:'故障',off:'离线',shield:'屏蔽',on:'正常'},STT={alarm:'crit',fault:'warn',off:'off',shield:'gray',on:'good'};
       const extra=sys[0]==='water'?(()=>{const w=waterOf(site);return`<div class="hv-dk">${w.pumps.map(p=>`<div class="${p.fault?'bad':''}"><b>${esc(p.n)}</b><span>${esc(p.st)} · ${esc(p.mode)} · 电源${esc(p.pw)}</span><em class="num">进/出口 ${p.pin}/${p.pout} MPa</em></div>`).join('')}${w.pts.map(p=>`<div class="${p.st!=='ok'?'bad':''}"><b>${p.id} ${esc(p.n)}</b><span>正常 ${p.lo}~${p.hi} MPa</span><em class="num">${p.v} MPa</em></div>`).join('')}</div>`})():'';
       box.innerHTML=`${extra}<table class="tb5t"><thead><tr><th>设备 / 监测点</th><th>编码</th><th>状态</th><th>实时读数 / 说明</th><th>数据更新</th></tr></thead><tbody>${D.sort((a,b)=>['alarm','fault','off','shield','on'].indexOf(a.st)-['alarm','fault','off','shield','on'].indexOf(b.st)).slice(0,14).map(d=>`<tr><td><b>${esc(d.n)}</b></td><td class="num">${esc(d.code)}</td><td>${tg(STL[d.st],STT[d.st])}</td><td>${esc(d.extra)}</td><td class="num">${hm(NOW)}</td></tr>`).join('')||'<tr><td colspan="5"><div class="empty sm">该场所未接入此类设备</div></td></tr>'}</tbody></table><div class="muted sm" style="margin-top:6px">设备台账与运行数据来自场景中心统一设备档案。</div>`;return}
     const H=[...(isCase?e.sig.map(g=>({t:g.tOcc,k:g.code,v:g.val,src:g.src,st:'已挂接本事件'})):[]),...histOf(sys[0],site)];
     box.innerHTML=`<table class="tb5t"><thead><tr><th>时间</th><th>来源</th><th>信号 / 异常</th><th>数值</th><th>状态</th></tr></thead><tbody>${H.sort((a,b)=>b.t-a.t).slice(0,12).map(h=>`<tr><td class="num">${mdhm(h.t)}</td><td>${esc(h.src||sys[3])}</td><td>${esc(h.k)}</td><td class="num">${esc(h.v||'—')}</td><td>${tg(h.st,/恢复|挂接/.test(h.st)?'good':'warn')}</td></tr>`).join('')}</tbody></table>`}
+  /* 现场视频核查：摄像机调用 / 多画面 / 云台控制 / 预置位 / 告警时段录像回放 / 截图留证 / 核查记录（复用全域视频汇聚能力） */
+  function vid(box){const S=VV[key]||(VV[key]={sel:null,lay:4,mode:'live',pz:{},log:[],pos:0,play:true});
+    const cs=camerasOf(site);const pri=KIND[sys[0]]||[];const L=[...cs.filter(c=>pri.includes(c.kind)).sort((a,b)=>pri.indexOf(a.kind)-pri.indexOf(b.kind)),...cs.filter(c=>!pri.includes(c.kind))];const ok=canView(site);
+    if(!S.sel||!L.find(c=>c.id===S.sel))S.sel=(L.find(c=>c.online)||L[0]).id;
+    const selC=()=>L.find(c=>c.id===S.sel);const pzOf=c=>S.pz[c.id]||(S.pz[c.id]={x:0,y:0,z:1});
+    const t0=isCase&&e.tl.length?new Date(Array.isArray(e.tl[0])?e.tl[0][0]:e.tl[0].t):now();
+    const wins=()=>S.lay===1?[selC()]:[selC(),...L.filter(c=>c.id!==S.sel)].slice(0,4);
+    const MODES=[['live','实时画面'],['pre','告警前 2 分钟'],['post','告警后 3 分钟']];const MAX={pre:120,post:180};
+    const log=x=>{S.log.unshift({t:now(),x});const b=$('#vvLog',el);if(b)b.innerHTML=logH()};
+    const logH=()=>S.log.slice(0,6).map(l=>`<div><span class="num">${hms(l.t)}</span>${esc(l.x)}</div>`).join('')||'<div class="muted">暂无操作，调阅、云台、回放与截图将自动记入核查记录</div>';
+    const c0=selC();
+    box.innerHTML=`<div class="vv5">
+      <div class="vv5-l"><div class="vv5-h">摄像机目录<small>${esc(site.name)} · ${L.length} 路</small></div><div class="vv5-cl">${L.map(c=>`<button class="vv5-c ${c.id===S.sel?'on':''}" data-vc="${c.id}"><i class="cd st-${c.online?'on':'off'}"></i><div><b>${esc(c.name)}</b><span>${esc(c.area)} · ${c.ptz?'球机':'枪机'}${c.online?'':' · 离线'}</span></div></button>`).join('')}</div></div>
+      <div class="vv5-m"><div class="vv5-bar"><div class="vv5-sw">${MODES.map(([k,l])=>`<button data-vm="${k}" class="${S.mode===k?'on':''}">${l}</button>`).join('')}</div><div class="vv5-sw">${[1,4].map(n=>`<button data-vl="${n}" class="${S.lay===n?'on':''}">${n} 画面</button>`).join('')}</div></div>
+        <div class="vv5-g l${S.lay}">${wins().map(c=>`<div class="vw ${c.id===S.sel?'sel':''}" data-vw="${c.id}">${ok&&c.online?'<div class="vv5-cv"><canvas></canvas></div>':`<div class="vw-x"><b>${ok?'设备离线':'无调阅权限'}</b><span>${esc(c.name)}${ok?' · 无实时流和录像':''}</span></div>`}<div class="osd1"><b>${esc(c.name)}</b><span>${esc(site.name)} · ${esc(c.area)}</span></div><div class="osd2">${S.mode==='live'?'<i class="cd st-on"></i>实时':'<span class="rec">●</span>录像回放'}</div><div class="osd3" data-ts="${c.id}"></div></div>`).join('')}</div>
+        ${S.mode!=='live'?`<div class="vv5-pb"><button class="btn xs" id="vvPlay">${S.play?'暂停':'播放'}</button><input type="range" id="vvPos" min="0" max="${MAX[S.mode]}" value="${Math.min(S.pos,MAX[S.mode])}"><span class="num" id="vvT"></span><span class="muted sm">录像来源：视频平台存储 · 按告警时间 ${hm(t0)} 自动定位 · 4× 倍速</span></div>`:''}
+      </div>
+      <div class="vv5-r"><div class="vv5-h">云台控制<small>${c0.ptz?'球机 · 支持方向与变倍':'固定枪机 · 不支持'}</small></div>
+        <div class="vv5-ptz">${[['','',''],['up','↑','上'],['','',''],['left','←','左'],['home','●','复位'],['right','→','右'],['','',''],['down','↓','下'],['','','']].map(([k,t,n])=>k?`<button data-pz="${k}" title="${n}" ${c0.ptz&&c0.online?'':'disabled'}>${t}</button>`:'<span></span>').join('')}</div>
+        <div class="vv5-zm"><button class="btn xs" data-pz="zo" ${c0.ptz&&c0.online?'':'disabled'}>变倍 −</button><span class="num" id="vvZ">${pzOf(c0).z.toFixed(1)}×</span><button class="btn xs" data-pz="zi" ${c0.ptz&&c0.online?'':'disabled'}>变倍 +</button></div>
+        <div class="vv5-pre"><select id="vvPre" ${c0.ptz&&c0.online?'':'disabled'}>${['预置位 1 · 全景','预置位 2 · 设备近景','预置位 3 · 控制柜','预置位 4 · 出入口'].map(x=>`<option>${x}</option>`).join('')}</select><button class="btn xs" data-pz="pre" ${c0.ptz&&c0.online?'':'disabled'}>调用</button></div>
+        <button class="btn pri vv5-snap" id="vvSnap" ${ok&&c0.online?'':'disabled'}>${ic('cam',14)}截图留证（附加到当前环节）</button>
+        <div class="vv5-h" style="margin-top:10px">核查记录<small>自动留痕</small></div><div class="vv5-log" id="vvLog">${logH()}</div>
+      </div></div>`;
+    const apply=()=>{$$('[data-vw]',el).forEach(w=>{const c=L.find(x=>x.id===w.dataset.vw);const cv=w.querySelector('canvas');if(!cv)return;const p=pzOf(c);cv.style.transform=`scale(${p.z}) translate(${p.x}%,${p.y}%)`});const z=$('#vvZ',el);if(z)z.textContent=pzOf(selC()).z.toFixed(1)+'×'};
+    let tick=0;
+    if(S.mode==='live')$$('[data-vw]',el).forEach(w=>{const cv=w.querySelector('canvas');if(cv)attachVideo(cv,{...L.find(x=>x.id===w.dataset.vw),hot:isCase&&e.lv<=1&&w.dataset.vw===S.sel})});
+    else{const frame=()=>{const pos=Math.min(S.pos,MAX[S.mode]);const off=S.mode==='pre'?pos-MAX.pre:pos;const at=new Date(+t0+off*1000);
+        $$('[data-vw]',el).forEach(w=>{const cv=w.querySelector('canvas');if(!cv)return;detachVideo(cv);drawFrame(cv,{...L.find(x=>x.id===w.dataset.vw),hot:isCase&&e.lv<=1&&off>=0&&w.dataset.vw===S.sel},(t0/1000%600)+off)});
+        $$('[data-ts]',el).forEach(x=>x.textContent=`回放 ${hms(at)}`);const t=$('#vvT',el);if(t)t.textContent=`${off<0?'告警前':'告警后'} ${Math.abs(off)} 秒 · ${hms(at)}`;const r=$('#vvPos',el);if(r)r.value=pos};
+      frame();tick=setInterval(()=>{if(!S.play)return;S.pos++;if(S.pos>MAX[S.mode]){S.pos=MAX[S.mode];S.play=false;const b=$('#vvPlay',el);if(b)b.textContent='重播';}frame()},250);leaves.push(()=>clearInterval(tick));
+      $('#vvPos',el).oninput=ev=>{S.pos=+ev.target.value;frame()};
+      $('#vvPlay',el).onclick=()=>{if(S.pos>=MAX[S.mode]&&!S.play){S.pos=0}S.play=!S.play;$('#vvPlay',el).textContent=S.play?'暂停':'播放';log(`${S.play?'播放':'暂停'}录像回放（${MODES.find(m=>m[0]===S.mode)[1]}）`)}}
+    apply();
+    $$('[data-vc]',el).forEach(b=>b.onclick=()=>{const c=L.find(x=>x.id===b.dataset.vc);S.sel=c.id;log(`调阅摄像机：${c.name}${c.online?'':'（离线）'}`);if(!c.online)toast('该摄像机离线，无实时流和录像');vid(box)});
+    $$('[data-vw]',el).forEach(w=>w.onclick=()=>{if(w.dataset.vw===S.sel)return;S.sel=w.dataset.vw;vid(box)});
+    $$('[data-vm]',el).forEach(b=>b.onclick=()=>{if(S.mode===b.dataset.vm)return;stopAll();S.mode=b.dataset.vm;S.pos=0;S.play=true;log(S.mode==='live'?'切回实时画面':`检索录像：${MODES.find(m=>m[0]===S.mode)[1]}`);toast(S.mode==='live'?'已切回实时画面':'已按告警时间定位录像');leaves.forEach(f=>{try{f()}catch(x){}});leaves=[];vid(box)});
+    $$('[data-vl]',el).forEach(b=>b.onclick=()=>{S.lay=+b.dataset.vl;stopAll();leaves.forEach(f=>{try{f()}catch(x){}});leaves=[];vid(box)});
+    $$('[data-pz]',el).forEach(b=>b.onclick=()=>{const c=selC();if(!c.ptz)return;const p=pzOf(c);const k=b.dataset.pz;const lim=()=>(p.z-1)/p.z*50;
+      if(k==='home'){p.x=0;p.y=0;p.z=1}else if(k==='zi')p.z=Math.min(3,p.z+.3);else if(k==='zo')p.z=Math.max(1,p.z-.3);
+      else if(k==='pre'){const i=$('#vvPre',el).selectedIndex;Object.assign(p,[{x:0,y:0,z:1},{x:-8,y:6,z:1.9},{x:10,y:4,z:1.6},{x:-6,y:-6,z:1.4}][i])}
+      else{if(p.z<1.2)p.z=1.3;const d={up:[0,6],down:[0,-6],left:[6,0],right:[-6,0]}[k];p.x+=d[0];p.y+=d[1]}
+      const m=lim();p.x=Math.max(-m,Math.min(m,p.x));p.y=Math.max(-m,Math.min(m,p.y));apply();
+      const nm={up:'上',down:'下',left:'左',right:'右',home:'复位',zi:'变倍 +',zo:'变倍 −'}[k];log(k==='pre'?`${c.name} 调用${$('#vvPre',el).value}`:`${c.name} 云台${nm}（${p.z.toFixed(1)}×）`);toast(k==='pre'?'已调用预置位':`云台指令已执行：${nm}`)});
+    $('#vvSnap',el).onclick=()=>{const w=el.querySelector(`[data-vw="${S.sel}"] canvas`);if(!w){toast('当前画面不可截图');return}try{const c=selC();const p=pzOf(c);const o=document.createElement('canvas');o.width=w.width;o.height=w.height;const g=o.getContext('2d');const z=p.z;g.translate(o.width/2,o.height/2);g.scale(z,z);g.translate(-o.width/2+p.x/100*o.width,-o.height/2+p.y/100*o.height);g.drawImage(w,0,0);
+      const nm=`${c.name} ${S.mode==='live'?'实时':'回放'}截图 ${hm(now())}`;evOf(key).push({name:nm,src:o.toDataURL('image/jpeg',.82),stage:steps[cur()]});log(`截图留证：${nm}`);toast('已截图并附加到当前环节证据');refreshEv()}catch(x){toast('截图失败')}}}
   function histOf(k,s){try{if(k==='water')return waterOf(s).sig.map(g=>({t:g.t,k:g.k+' · '+g.dev,v:g.v,st:g.st}));if(k==='fire')return fireOf(s).sig.map(g=>({t:g.t,k:g.pt+' '+g.lp,v:g.desc,st:g.st}));if(k==='perim')return perimOf(s).alarms.map(a=>({t:a.t,k:a.k+' · '+a.z.n,v:a.dev,st:a.st}));if(k==='ess')return essOf(s).sig.map(g=>({t:g.t,k:g.k,v:g.v,st:'持续中'}));if(k==='elec')return elecOf(s).sig.map(g=>({t:g.t,k:g.k+' · '+g.cir,v:g.v,st:g.st}));if(k==='gas')return gasOf(s).sig.map(g=>({t:g.t,k:g.k+' · '+g.det,v:g.v,st:g.st}));if(k==='key')return keyOf(s).sig.map(g=>({t:g.t,k:g.k+' · '+g.p.n,v:g.v,st:g.st}));if(k==='access')return accessOf(s).ab.map(a=>({t:a.t,k:a.k,v:a.d,st:a.st}))}catch(x){}return[]}
   /* ---------- 各环节的实际业务表单 ---------- */
   const F=k=>$('#frm',el).querySelector(`[name="${k}"]`);const V=k=>{const i=F(k);if(!i)return'';if(i.type==='radio'){const c=$('#frm',el).querySelector(`[name="${k}"]:checked`);return c?c.value:''}return i.value.trim()};

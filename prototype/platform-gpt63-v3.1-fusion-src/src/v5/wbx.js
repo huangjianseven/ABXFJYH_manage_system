@@ -20,5 +20,6 @@ const PRI={紧急:1,重要:2,一般:3};
 const parseDue=s=>{const m=String(s||'').match(/(\d+)-(\d+)\s+(\d+):(\d+)/);const n=new Date();return m?new Date(n.getFullYear(),+m[1]-1,+m[2],+m[3],+m[4]):new Date(n.getTime()+864e5)};
 const parseAt=s=>{const d=new Date(String(s).replace(/\//g,'-').replace(' ','T'));return isNaN(d)?new Date():d};
 /* WB-002（水泵房压力异常）已由平台原生流程承载（调用场景中心消防水系统能力），此处不重复列出 */
-export function wbxPending(){if(!api)return[];return api.pending().filter(t=>t.id!=='WB-002').map(t=>({lv:PRI[t.priority]||3,site:t.place,title:t.title,id:t.id,owner:role().user,st:t.stage,due:parseDue(t.due),act:'办理',op:'办理',src:'业务办理',biz:t.scene,co:/协同|联动|会商/.test(t.steps.join('')),wbx:true}))}
-export function wbxDone(){if(!api)return[];return api.records().filter(r=>r.taskId!=='WB-002').map(r=>({lv:PRI[r.priority]||3,site:r.place,title:`${r.title} · ${r.stage}`,src:'业务办理',biz:r.scene,st:'已完成',res:r.outcome,owner:r.handler,at:parseAt(r.handledAt),wbxRec:r.recordId}))}
+const SL=(id,x)=>id==='WB-011'&&x==='AI排班方案生成'?'排班方案生成':x;
+export function wbxPending(){if(!api)return[];return api.pending().filter(t=>t.id!=='WB-002').map(t=>({lv:PRI[t.priority]||3,site:t.place,title:t.title,id:t.id,owner:role().user,st:SL(t.id,t.stage),due:parseDue(t.due),act:'办理',op:'办理',src:'业务办理',biz:t.scene,co:/协同|联动|会商/.test(t.steps.join('')),wbx:true}))}
+export function wbxDone(){if(!api)return[];return api.records().filter(r=>r.taskId!=='WB-002').map(r=>({lv:PRI[r.priority]||3,site:r.place,title:`${r.title} · ${SL(r.taskId,r.stage)}`,src:'业务办理',biz:r.scene,st:'已完成',res:r.outcome,owner:r.handler,at:parseAt(r.handledAt),wbxRec:r.recordId}))}
