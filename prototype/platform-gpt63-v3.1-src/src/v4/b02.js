@@ -1,4 +1,5 @@
 // S02 · 监控数据看板（全局筛选联动：组织 / 场所类型 / 时间 → 指标、GIS、告警、趋势、专业概况、设备状态、闭环进展）+ 告警记录
+import {ic,LAYERS} from '../v5/mk.js';
 import {$,$$,esc,tag,card,openDrawer,closeDrawer,mountTable,lineChart,toast,fmtT,fmtDT,kv} from '../ui.js';
 import {SITES,CITIES,COUNTIES,NOW,camerasOf,RI} from '../store.js';
 import {mountGis} from '../gis.js';
@@ -82,8 +83,10 @@ export function page(el,ctx){let D,topic='risk',layers={site:true,evt:true},sel=
       <div class="row mt"><button class="btn sm pri" data-go="m02">专业监测</button><button class="btn sm" data-go="m01">调阅视频</button>${E.some(x=>x.stage==='待核实')?`<button class="btn sm" data-gs="${E.find(x=>x.stage==='待核实').id}">去监控席核实</button>`:''}</div></div>`;
     $('#gpx',el).onclick=()=>{$('#gpop',el).innerHTML='';sel=null;gis.redraw()};$$('#gpop [data-e]',el).forEach(a=>a.onclick=()=>ctx.go('case/'+a.dataset.e));const gs=$('#gpop [data-gs]',el);if(gs)gs.onclick=()=>ctx.go('seat/'+gs.dataset.gs);bind()}
   /* ---------- 实时告警播报 ---------- */
+  const sysN=e=>/水池|水压|管网|稳压|喷淋|消火栓/.test(e.title)?'消防水系统':/可燃气体|LEL/.test(e.title)?'可燃气体监测':/烟火识别|视频/.test(e.title)?'视频监控':sysOf(e);
+  const sysL=e=>{const t=sysN(e);return LAYERS.find(l=>/视频/.test(t)?l.k==='video':/周界/.test(t)?l.k==='perim':/水/.test(t)?l.k==='water':/储能/.test(t)?l.k==='ess':/电气|气体/.test(t)?l.k==='elec':/门禁|通行|道闸/.test(t)?l.k==='access':/部位/.test(t)?l.k==='key':l.k==='fire')||LAYERS[1]};
   function drawAB(){const L=[...D.C].sort((a,b)=>b.t0-a.t0).slice(0,16);
-    $('#ab',el).innerHTML=L.length?`<div class="ab-in">${[...L,...L].map(e=>`<div class="ab-r lv${alv(e)}" data-e="${e.id}"><span class="ab-l ${ALVT[alv(e)]}">${ALV[alv(e)]}</span><div class="ab-m"><div><b>${esc(e.title)}</b><span class="ab-src">${esc(sysOf(e))}</span></div><div class="muted sm">${esc(CITIES[e.site.ci].name.replace(/市|州/,''))} · ${esc(COUNTIES[e.site.ki].name)} · ${esc(e.site.name)}</div></div><div class="ab-r2"><span class="num">${fmtT(e.t0).slice(6)}</span>${tag(ast(e),AST[ast(e)])}</div></div>`).join('')}</div>`:'<div class="empty">当前范围无告警</div>';
+    $('#ab',el).innerHTML=L.length?`<div class="ab-in">${[...L,...L].map(e=>`<div class="ab-r lv${alv(e)}" data-e="${e.id}"><span class="ab-l ${ALVT[alv(e)]}">${ALV[alv(e)]}</span><div class="ab-m"><div><b>${esc(e.title)}</b></div><div class="ab-mk"><span class="mk5 mk-loc" title="地点">${ic('loc',12)}${esc(CITIES[e.site.ci].name)} · ${esc(COUNTIES[e.site.ki].name)}</span>${(()=>{const L=sysL(e);return`<span class="mk5 mk-sys" style="color:${L.c}" title="专业分系统">${ic(L.k,12)}${esc(sysN(e))}</span>`})()}<span class="mk5 mk-site" title="场所">${ic('site',12)}${esc(e.site.name)}</span></div></div><div class="ab-r2"><span class="num">${fmtT(e.t0).slice(6)}</span>${tag(ast(e),AST[ast(e)])}</div></div>`).join('')}</div>`:'<div class="empty">当前范围无告警</div>';
     const inr=$('.ab-in',el);if(inr&&L.length>5){inr.style.animationDuration=L.length*3+'s';inr.classList.add('scroll')}
     $$('#ab [data-e]',el).forEach(r=>r.onclick=()=>alarmDrawer(r.dataset.e))}
   function alarmDrawer(id){const e=CASES.find(x=>x.id===id);openDrawer({title:e.title,tags:tag(ALV[alv(e)]+'风险',ALVT[alv(e)])+' '+tag(ast(e),AST[ast(e)]),sub:`${e.id} · ${e.site.name}`,width:560,body:`${kv([['告警来源',esc(sysOf(e))],['发生对象',esc(e.obj)],['位置',`${esc(CITIES[e.site.ci].name)} ${esc(COUNTIES[e.site.ki].name)} ${esc(e.site.name)} ${esc(e.area)}`],['发生时间',fmtDT(e.t0)],['信号数',`${e.sig.length} 条（同一事件去重统计）`],['事件阶段',stageTag(e)]])}`,
